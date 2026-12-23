@@ -1,0 +1,45 @@
+# 《寄生前夜 2》PC 中文绿色便携版预设配置（与 pe2.exe、portable.txt 同目录）
+# PE2PC 会自动将以下相对路径解析为相对于本 pe2.toml 所在目录。
+
+[general]
+language = "zh"
+confirm_exit = true
+experimental = true
+discord = false
+deck_mode = "auto"
+
+[discs]
+# 若使用 CUE/BIN，请将后缀改为 .cue
+disc1 = "discs/disc1.chd"
+disc2 = "discs/disc2.chd"
+
+[video]
+scale = 4
+subpixel = true
+perspective = true
+texture_filter = "bilinear"
+background_filter = "bicubic"
+hd_fonts = true
+frame_interpolation = true
+crt = false
+integer_scaling = false
+graphics_api = "auto"
+window_size = "auto"
+fullscreen = false
+hide_cursor = true
+
+[audio]
+volume = 100
+
+[input]
+controller = "auto"
+vibration = true
+menu_button = "start_select"
+movement = "tank"
+quick_turn = true
+
+[mods]
+enabled = true
+
+[memcard]
+slot1 = "memcards/pe2_card1.mcd"

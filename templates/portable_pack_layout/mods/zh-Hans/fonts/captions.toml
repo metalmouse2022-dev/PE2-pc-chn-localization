@@ -1,0 +1,5 @@
+# 对话高清中文字体微调参数（配合同目录 captions.ttf / captions.otf 使用）
+# 若中文长句接近屏幕边缘，可适当调小 cap_height（如 8.5）或设置负 tracking（如 -1）。
+cap_height = 9.0
+tracking = 0
+weight = 0.0

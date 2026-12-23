@@ -1,0 +1,231 @@
+# PE2PC 自带界面（暂停菜单 / 设置 / 作弊）的简体中文。
+# 汉字由 mods/cjkfont.rs 编成双字节、host 侧现画（textdraw.c 的 PC_PORT 分支），
+# 不再受游戏字体页容量限制；一行最多 63 字节（约 31 个汉字）。
+# 未列出的条目显示英文原文。
+
+[[string]]
+original = 'PAUSE'
+text = "暂停"
+
+[[string]]
+original = 'Resume'
+text = "继续游戏"
+
+[[string]]
+original = 'Save'
+text = "存档"
+
+[[string]]
+original = 'Options'
+text = "设置"
+
+[[string]]
+original = 'Moved to the item box.'
+text = "已放入道具箱。"
+
+[[string]]
+original = 'Quantity'
+text = "数量"
+
+[[string]]
+original = '''Set the number with the directional
+buttons. } button to confirm.'''
+text = """用方向键选择数量，
+按 } 键确认。"""
+
+[[string]]
+original = 'Quit to title'
+text = "返回标题画面"
+
+[[string]]
+original = 'Quit game'
+text = "退出游戏"
+
+[[string]]
+original = 'QUIT TO TITLE'
+text = "返回标题画面"
+
+[[string]]
+original = 'QUIT GAME'
+text = "退出游戏"
+
+[[string]]
+original = 'No'
+text = "否"
+
+[[string]]
+original = 'Yes'
+text = "是"
+
+[[string]]
+original = 'OPTIONS'
+text = "设置"
+
+[[string]]
+original = '(restart)'
+text = "（重启）"
+
+[[string]]
+original = 'Video'
+text = "画面"
+
+[[string]]
+original = 'Audio'
+text = "声音"
+
+[[string]]
+original = 'Controls'
+text = "操作"
+
+[[string]]
+original = 'Gameplay'
+text = "玩法"
+
+[[string]]
+original = 'Cheats'
+text = "作弊"
+
+[[string]]
+original = 'VIDEO'
+text = "画面"
+
+[[string]]
+original = 'AUDIO'
+text = "声音"
+
+[[string]]
+original = 'CONTROLS'
+text = "操作"
+
+[[string]]
+original = 'GAMEPLAY'
+text = "玩法"
+
+[[string]]
+original = 'CHEATS'
+text = "作弊"
+
+[[string]]
+original = 'Resolution'
+text = "分辨率"
+
+[[string]]
+original = '60 fps motion'
+text = "60 帧动态"
+
+[[string]]
+original = 'Off'
+text = "关"
+
+[[string]]
+original = 'On'
+text = "开"
+
+[[string]]
+original = '3D textures'
+text = "3D 材质"
+
+[[string]]
+original = 'Sharp'
+text = "锐利"
+
+[[string]]
+original = 'Smooth'
+text = "平滑"
+
+[[string]]
+original = 'Backgrounds'
+text = "背景"
+
+[[string]]
+original = 'CRT look'
+text = "CRT 效果"
+
+[[string]]
+original = 'Integer scaling'
+text = "整数倍缩放"
+
+[[string]]
+original = 'Full screen'
+text = "全屏"
+
+[[string]]
+original = 'HD fonts'
+text = "高清字体"
+
+[[string]]
+original = 'Volume'
+text = "音量"
+
+[[string]]
+original = 'Movement'
+text = "移动方式"
+
+[[string]]
+original = 'Tank'
+text = "坦克式"
+
+[[string]]
+original = 'Modern'
+text = "现代式"
+
+[[string]]
+original = 'Quick turn'
+text = "快速转身"
+
+[[string]]
+original = 'Vibration'
+text = "震动"
+
+[[string]]
+original = 'Fast camera changes'
+text = "快速切换视角"
+
+[[string]]
+original = 'Skip intro'
+text = "跳过开场"
+
+[[string]]
+original = 'Instant text'
+text = "瞬间文字"
+
+[[string]]
+original = 'Fast doors'
+text = "快速开门"
+
+[[string]]
+original = 'Unified item boxes'
+text = "统一道具箱"
+
+[[string]]
+original = 'Bigger inventory'
+text = "扩大背包"
+
+[[string]]
+original = 'Full inventory to box'
+text = "背包满时入箱"
+
+[[string]]
+original = 'Stack items'
+text = "道具叠加"
+
+[[string]]
+original = 'Save anywhere'
+text = "随时存档"
+
+[[string]]
+original = 'Always critical'
+text = "必定暴击"
+
+[[string]]
+original = 'Infinite HP'
+text = "无限 HP"
+
+[[string]]
+original = 'One-hit kills'
+text = "一击必杀"
+
+[[string]]
+original = 'Infinite MP'
+text = "无限 MP"
+

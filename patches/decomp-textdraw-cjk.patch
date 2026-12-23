@@ -1,0 +1,173 @@
+diff --git a/src/main/textdraw.c b/src/main/textdraw.c
+index 55794bc..7e6204c 100644
+--- a/src/main/textdraw.c
++++ b/src/main/textdraw.c
+@@ -146,6 +146,133 @@ static _FontGlyph _gFontGlyphsLarge[FONT_GLYPH_LARGE_COUNT];
+ 
+ static _FontGlyph _gFontGlyphsSmall[FONT_GLYPH_SMALL_COUNT];
+ 
++#ifdef PC_PORT
++/// 汉字字形：自定义 GP0 包（0x18..0x1B，PSX 未使用的空操作码）把「画哪个字」
++/// 交给 PC 端的 hw.rs，由它从 host 侧虚拟 4bpp 页现画。PSX 的字体页与字形表
++/// 一个字节都不动，所以不再有「页已满」这回事。
++enum {
++    PC_CJK_OP_FILL      = 0x18, /* 不透明、按颜色调制（对应 SPRT 0x64） */
++    PC_CJK_OP_SEMI_FILL = 0x1A, /* 半透明、按颜色调制（对应 SPRT 0x66） */
++    PC_CJK_OP_OUTLINE   = 0x1B, /* 半透明、原色（对应 SPRT 0x67） */
++    PC_CJK_CLUT_FILL    = getClut(976, 511),  /* 0x7FFD */
++    PC_CJK_CLUT_TRANS   = getClut(992, 511),  /* 0x7FFE */
++    PC_CJK_CLUT_OUTLINE = getClut(1008, 511), /* 0x7FFF */
++};
++
++static inline s32 _pcIsCjkLead(u8 b)
++{
++    return (b >= 0x81 && b <= 0x9F) || (b >= 0xE0 && b <= 0xEF);
++}
++
++static inline s32 _pcIsCjkTrail(u8 b)
++{
++    return (b >= 0x40 && b <= 0xFC && b != '\\');
++}
++
++static inline u16 _pcDecodeCjkId(u8 lead, u8 trail)
++{
++    u16 hi = (lead <= 0x9F) ? (u16)(lead - 0x81) : (u16)(31 + (lead - 0xE0));
++    u16 lo = (trail < '\\') ? (u16)(trail - 0x40) : (u16)(trail - 0x40 - 1);
++    return (u16)(hi * 188 + lo);
++}
++
++static inline u8 _pcCjkFaceFromTable(const _FontGlyph* table)
++{
++    if (table == _gFontGlyphsSmall) {
++        return 2;
++    }
++    if (table == _gFontGlyphsMedium) {
++        return 0;
++    }
++    return 1; /* Large */
++}
++
++static inline s32 _pcCjkAdvance(u8 face)
++{
++    return (face == 2) ? 10 : 12;
++}
++
++/// 填一个 20 字节（tag + 4 字）的包，与 SPRT 同长，OT 与 DMA 都能原样带走。
++static inline void _pcInitCjkPacket(SPRT* pkt, u8 op, u32 colorRgb, s16 x0, s16 y0,
++                                    u16 clut, u8 face, u16 cjkId, u16 w, u16 h)
++{
++    u32* words = (u32*)pkt;
++    setlen(pkt, 4);
++    words[1] = (colorRgb & 0x00FFFFFFu) | ((u32)op << 24);
++    words[2] = ((u32)(u16)y0 << 16) | (u32)(u16)x0;
++    words[3] = ((u32)clut << 16) | ((u32)(face & 3) << 14) | (u32)(cjkId & 0x3FFFu);
++    words[4] = ((u32)h << 16) | (u32)w;
++}
++
++/// 按当前绘制模式排包：填充/描边两层，与游戏自己的字形走同一批 OT 项。
++static inline void _pcDrawCjkGlyph(TextDrawReq* request, u8 face, u16 cjkId, s32 colorRgb)
++{
++    u16  w    = (face == 2) ? 10 : 12;
++    u16  h    = (face == 2) ? 10 : 12;
++    /* 基线：底行落在笔位下一像素，与英文大写字母的视觉底边对齐。 */
++    s16  x0   = (s16)(request->x);
++    s16  y0   = (s16)(request->y - (s32)(h - 1) + 1);
++    SPRT* fill;
++    SPRT* outline;
++
++    switch (request->drawMode) {
++        case TEXT_DRAW_OUTLINED:
++        case TEXT_DRAW_OUTLINED_SINGLE_ENTRY:
++            fill           = gGpuPrimCursor;
++            outline        = fill + 1;
++            gGpuPrimCursor = outline + 1;
++            _pcInitCjkPacket(fill, PC_CJK_OP_FILL, (u32)colorRgb, x0, y0,
++                             PC_CJK_CLUT_FILL, face, cjkId, w, h);
++            _pcInitCjkPacket(outline, PC_CJK_OP_OUTLINE, 0, x0, y0,
++                             PC_CJK_CLUT_OUTLINE, face, cjkId, w, h);
++            addPrim(gGpuCurrentOt + request->otIndex, fill);
++            if (request->drawMode == TEXT_DRAW_OUTLINED) {
++                addPrim(gGpuCurrentOt + request->otIndex + 1, outline);
++            } else {
++                addPrim(gGpuCurrentOt + request->otIndex, outline);
++            }
++            break;
++
++        case TEXT_DRAW_TRANSLUCENT_OUTLINED:
++            fill           = gGpuPrimCursor;
++            outline        = fill + 1;
++            gGpuPrimCursor = outline + 1;
++            _pcInitCjkPacket(fill, PC_CJK_OP_SEMI_FILL, (u32)colorRgb, x0, y0,
++                             PC_CJK_CLUT_FILL, face, cjkId, w, h);
++            _pcInitCjkPacket(outline, PC_CJK_OP_OUTLINE, 0, x0, y0,
++                             PC_CJK_CLUT_TRANS, face, cjkId, w, h);
++            addPrim(gGpuCurrentOt + request->otIndex, fill);
++            addPrim(gGpuCurrentOt + request->otIndex + 1, outline);
++            break;
++
++        case TEXT_DRAW_OUTLINE_ONLY:
++            outline        = gGpuPrimCursor;
++            gGpuPrimCursor = outline + 1;
++            _pcInitCjkPacket(outline, PC_CJK_OP_OUTLINE, 0, x0, y0,
++                             PC_CJK_CLUT_OUTLINE, face, cjkId, w, h);
++            addPrim(gGpuCurrentOt + request->otIndex, outline);
++            break;
++
++        case TEXT_DRAW_IMMEDIATE:
++            fill = &_gTextImmediateGlyphSprite;
++            _pcInitCjkPacket(fill, PC_CJK_OP_FILL, (u32)colorRgb, x0, y0,
++                             PC_CJK_CLUT_FILL, face, cjkId, w, h);
++            DrawPrim(fill);
++            break;
++
++        case TEXT_DRAW_FILL_ONLY:
++        default:
++            fill           = gGpuPrimCursor;
++            gGpuPrimCursor = fill + 1;
++            _pcInitCjkPacket(fill, PC_CJK_OP_FILL, (u32)colorRgb, x0, y0,
++                             PC_CJK_CLUT_FILL, face, cjkId, w, h);
++            addPrim(gGpuCurrentOt + request->otIndex, fill);
++            break;
++    }
++}
++#endif /* PC_PORT */
++
++
+ static const char _gTextSignedDecimalOverflow[sizeof("99999999")];
+ 
+ static const char _gTextNumberZero[sizeof("0")];
+@@ -430,6 +557,16 @@ static s32 _textMeasureLineWidth(const TextDrawReq* request, const u8* text, con
+         if (endLine) {
+             break;
+         }
++#ifdef PC_PORT
++        if (_pcIsCjkLead(*text) && _pcIsCjkTrail(text[1])) {
++            u8 face = _pcCjkFaceFromTable(glyphTable);
++            text += 2;
++            previousRightKerningClass = FONT_KERNING_CLASS_NEUTRAL;
++            width += _pcCjkAdvance(face);
++            glyph = glyphTable; /* 空格的 advanceExtraX 为 0 */
++            continue;
++        }
++#endif
+         glyphIndex = *text - ' ';
+         glyph      = &glyphTable[glyphIndex];
+         TEXT_APPLY_KERNING(width, previousRightKerningClass, glyph, request);
+@@ -917,6 +1054,17 @@ void textDrawString(TextDrawReq* request, const u8* text)
+             cursor++;
+             continue;
+         }
++#ifdef PC_PORT
++        if (_pcIsCjkLead(*cursor) && _pcIsCjkTrail(cursor[1])) {
++            u8  face  = _pcCjkFaceFromTable(table);
++            u16 cjkId = _pcDecodeCjkId(cursor[0], cursor[1]);
++            previousRightKerningClass = FONT_KERNING_CLASS_NEUTRAL;
++            _pcDrawCjkGlyph(request, face, cjkId, colorRgb);
++            cursor += 2;
++            request->x += _pcCjkAdvance(face);
++            continue;
++        }
++#endif
+         glyphIndex = *cursor - ' ';
+         glyph      = &table[glyphIndex];
+         _textApplyDrawKerning(request, previousRightKerningClass, glyph);

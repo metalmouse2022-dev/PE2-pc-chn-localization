@@ -1,0 +1,588 @@
+diff --git a/crates/pe2-host/src/launcher.rs b/crates/pe2-host/src/launcher.rs
+index 3bee21e..6324a23 100644
+--- a/crates/pe2-host/src/launcher.rs
++++ b/crates/pe2-host/src/launcher.rs
+@@ -249,6 +249,31 @@ impl Focus {
+     }
+ }
+ 
++/// 便携布局下，包内的路径显示成相对形式（`\mods`），便于整体搬家。
++fn shown_path(p: &std::path::Path) -> String {
++    if crate::paths::is_portable() {
++        if let Ok(exe) = std::env::current_exe() {
++            if let Some(dir) = exe.parent() {
++                if let Ok(rel) = p.strip_prefix(dir) {
++                    return format!(".\\{}", rel.display());
++                }
++            }
++        }
++    }
++    p.display().to_string()
++}
++
++/// 写进 pe2.toml 的路径：便携布局且文件就在数据文件夹里时写成相对路径，
++/// 这样即便用「浏览…」选过盘，整个包搬走也不会失效。
++fn setting_path(p: &std::path::Path) -> String {
++    if crate::paths::is_portable() {
++        if let Ok(rel) = p.strip_prefix(crate::paths::user_dir()) {
++            return rel.display().to_string().replace('\\', "/");
++        }
++    }
++    p.display().to_string()
++}
++
+ /// Pushes what follows (a screen's Save and Cancel) to the bottom of the
+ /// panel.
+ fn to_bottom(ui: &mut egui::Ui) {
+@@ -369,18 +394,20 @@ enum Lang {
+     Es,
+     De,
+     It,
++    Zh,
+ }
+ 
+ /// The launcher's languages: each, its code in pe2.toml, its name, and the
+ /// translations of its English texts (res/lang/launcher/<code>.toml) when
+ /// not given beside the English.
+-const LANGS: [(Lang, &str, &str, &str); 6] = [
++const LANGS: [(Lang, &str, &str, &str); 7] = [
+     (Lang::En, "en", "English", ""),
+     (Lang::Pt, "pt", "Português", ""),
+     (Lang::Fr, "fr", "Français", include_str!("../res/lang/launcher/fr.toml")),
+     (Lang::Es, "es", "Español", include_str!("../res/lang/launcher/es.toml")),
+     (Lang::De, "de", "Deutsch", include_str!("../res/lang/launcher/de.toml")),
+     (Lang::It, "it", "Italiano", include_str!("../res/lang/launcher/it.toml")),
++    (Lang::Zh, "zh", "简体中文", include_str!("../res/lang/launcher/zh.toml")),
+ ];
+ 
+ impl Lang {
+@@ -1085,6 +1112,16 @@ impl Launcher {
+                 egui::Color32::from_rgb(255, 120, 110),
+             );
+         }
++        // 汉化署名（简体中文固定显示，不随语言切换）：
++        // 「哔哩哔哩：metalmouse汉化/移植」「免费分享/请勿商用」两行，带深色底衬保证可读。
++        let sig = "哔哩哔哩：metalmouse 汉化/移植\n免费分享/请勿商用";
++        let colour = egui::Color32::from_rgb(228, 236, 240);
++        let galley = ui.painter().layout_no_wrap(sig.to_owned(), egui::FontId::proportional(14.0), colour);
++        let pad = vec2(10.0, 7.0);
++        let size = galley.size() + pad * 2.0;
++        let min = pos2(full.right() - 26.0 - size.x, full.bottom() - 14.0 - size.y);
++        ui.painter().rect_filled(Rect::from_min_size(min, size), 6.0, egui::Color32::from_black_alpha(150));
++        ui.painter().galley(min + pad, galley, colour);
+     }
+ 
+     /// A disc's path, or the memory card's (`disc` None): a text field and a
+@@ -1104,9 +1141,9 @@ impl Launcher {
+                 };
+                 if let Some(p) = picked {
+                     match disc {
+-                        None => self.edit.card = p.display().to_string(),
++                        None => self.edit.card = setting_path(&p),
+                         Some(d) => {
+-                            self.edit.discs[d] = p.display().to_string();
++                            self.edit.discs[d] = setting_path(&p);
+                             self.checks[d] = Some(check_disc(&self.edit.discs[d], d, lang));
+                         }
+                     }
+@@ -1415,7 +1452,8 @@ impl Launcher {
+                                 ctx.request_repaint();
+                             });
+                         }
+-                        ui.label(egui::RichText::new(crate::paths::user_dir().display().to_string()).weak());
++                        // 便携布局显示相对形式：数据文件夹就是本目录，随包移动。
++                        ui.label(egui::RichText::new(shown_path(crate::paths::user_dir())).weak());
+                     });
+                 });
+             }
+@@ -1806,7 +1844,7 @@ impl Launcher {
+                     self.install_mod(ui.ctx());
+                 }
+             });
+-            ui.label(egui::RichText::new(crate::mods::mods_dir().display().to_string()).weak());
++            ui.label(egui::RichText::new(shown_path(&crate::mods::mods_dir())).weak());
+             ui.add_space(6.0);
+             ui.horizontal(|ui| {
+                 ui.spacing_mut().interact_size.y = 30.0;
+@@ -2181,10 +2219,35 @@ fn add_fonts(ctx: &egui::Context) -> bool {
+         add(&mut fonts, ICON_FAMILY, bytes);
+         fonts.families.insert(egui::FontFamily::Name(ICON_FAMILY.into()), vec![ICON_FAMILY.into()]);
+     }
++    // zh-hans: CJK fallback after the Latin faces, so Latin text keeps its look.
++    if let Some(bytes) = load_cjk_font_bytes() {
++        add(&mut fonts, "cjk", bytes);
++        for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
++            fonts.families.entry(family).or_default().push("cjk".into());
++        }
++    }
+     ctx.set_fonts(fonts);
+     found
+ }
+ 
++/// zh-hans: the launcher's CJK font: `fonts/ui_cjk.{ttf,otf,ttc}` next to
++/// pe2.exe (shipped in the portable pack), else a system one.
++fn load_cjk_font_bytes() -> Option<Vec<u8>> {
++    if let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)) {
++        for rel in ["fonts/ui_cjk.ttf", "fonts/ui_cjk.otf", "fonts/ui_cjk.ttc"] {
++            if let Ok(bytes) = std::fs::read(dir.join(rel)) {
++                return Some(bytes);
++            }
++        }
++    }
++    for path in [r"C:\Windows\Fonts\msyh.ttc", r"C:\Windows\Fonts\msyh.ttf", r"C:\Windows\Fonts\simhei.ttf"] {
++        if let Ok(bytes) = std::fs::read(path) {
++            return Some(bytes);
++        }
++    }
++    None
++}
++
+ /// The dark look, lit in the art's teal, whatever the system's theme (egui
+ /// follows it by default, and would draw light widgets on the dark art).
+ fn set_style(ctx: &egui::Context) {
+diff --git a/crates/pe2-host/src/mods/capfont.rs b/crates/pe2-host/src/mods/capfont.rs
+index f6b88e7..e8d5283 100644
+--- a/crates/pe2-host/src/mods/capfont.rs
++++ b/crates/pe2-host/src/mods/capfont.rs
+@@ -117,6 +117,12 @@ fn mod_font() -> Option<(FontVec, Settings)> {
+     }
+ }
+ 
++/// The font that draws the dialogue (a mod's, else the built-in one when
++/// hd_fonts is on), for the speakers' labels (labels.rs) to share.
++pub fn dialogue_font() -> Option<&'static FontVec> {
++    loaded().map(|l| &l.font)
++}
++
+ /// Whether a font (the built-in one or a mod's) draws the dialogue.
+ pub fn active() -> bool {
+     loaded().is_some()
+diff --git a/crates/pe2-host/src/mods/labels.rs b/crates/pe2-host/src/mods/labels.rs
+index 545749b..b6307bd 100644
+--- a/crates/pe2-host/src/mods/labels.rs
++++ b/crates/pe2-host/src/mods/labels.rs
+@@ -16,7 +16,7 @@
+ use std::collections::HashMap;
+ use std::sync::{Arc, OnceLock};
+ 
+-use ab_glyph::{Font as _, FontRef, PxScale, ScaleFont as _, point};
++use ab_glyph::{Font as _, FontVec, PxScale, ScaleFont as _, point};
+ 
+ use super::capfont::{BUILT_IN, Drawn, SCALE};
+ 
+@@ -74,10 +74,19 @@ pub fn label(name: &str, h: usize) -> Option<Arc<Drawn>> {
+     drawn
+ }
+ 
++/// zh-hans: the font of the labels: the dialogue's (a mod's CJK
++/// `fonts/captions.ttf`, so names and lines share one face), else the
++/// built-in DejaVu Sans Bold.
++fn label_font() -> Option<&'static FontVec> {
++    static BUILT: OnceLock<Option<FontVec>> = OnceLock::new();
++    super::capfont::dialogue_font()
++        .or_else(|| BUILT.get_or_init(|| FontVec::try_from_vec(BUILT_IN.to_vec()).ok()).as_ref())
++}
++
+ /// `name` drawn in a box `h` texels high: at the page's resolution and
+ /// SCALE times finer.
+ fn draw(name: &str, h: usize) -> Option<Drawn> {
+-    let font = FontRef::try_from_slice(BUILT_IN).ok()?;
++    let font = label_font()?;
+     if h < 4 || name.trim().is_empty() {
+         return None;
+     }
+diff --git a/crates/pe2-host/src/mods/mod.rs b/crates/pe2-host/src/mods/mod.rs
+index 72484cc..93d9fe3 100644
+--- a/crates/pe2-host/src/mods/mod.rs
++++ b/crates/pe2-host/src/mods/mod.rs
+@@ -23,6 +23,7 @@ use serde::Deserialize;
+ 
+ pub mod backgrounds;
+ pub mod capfont;
++pub mod cjkfont;
+ pub mod credits;
+ pub mod dialogue;
+ pub mod files;
+@@ -630,7 +631,8 @@ pub fn mod_indexed_sheet(sheet: u64, origin: &str, depth: u32) -> Option<indexed
+ /// textures, or the menus' and captions' sheets redrawn from fonts.
+ pub fn wants_textures() -> bool {
+     let any = !textures().files.is_empty() || !indexed_textures().files.is_empty() || !texture_places().is_empty();
+-    (above_console() && any) || fontsheets::enabled()
++    // 菜单汉字走 host 侧虚拟字形页（cjkfont），必须有大图集可放。
++    (above_console() && any) || fontsheets::enabled() || cjkfont::active()
+ }
+ 
+ /// Whether the game is drawn above the console's resolution. Finer
+diff --git a/crates/pe2-host/src/mods/strings.rs b/crates/pe2-host/src/mods/strings.rs
+index 0d2417b..9c83ddd 100644
+--- a/crates/pe2-host/src/mods/strings.rs
++++ b/crates/pe2-host/src/mods/strings.rs
+@@ -84,7 +84,16 @@ pub fn encode(text: &str) -> Vec<u8> {
+             '\u{2013}' | '\u{2014}' => out.push(b'-'),
+             '\u{2026}' => out.extend_from_slice(b"..."),
+             c if (c as u32) < 0x100 => out.push(c as u32 as u8),
+-            _ => out.push(b'?'),
++            // 汉字（及其它 >U+00FF 的字符）走 host 侧虚拟字形页：
++            // 编成 Shift-JIS 透传窗口内的双字节（cjkfont.rs），游戏只当两个
++            // 普通字节照抄，绘制时由 textdraw.c 的 PC_PORT 分支接管。
++            c => match super::cjkfont::intern(c) {
++                Some((lead, trail)) => {
++                    out.push(lead);
++                    out.push(trail);
++                }
++                None => out.push(b'?'),
++            },
+         }
+     }
+     out
+@@ -208,12 +217,13 @@ fn own_language() -> Option<StringsFile> {
+ 
+ /// PE2PC's own screens in the launcher's other languages: each code, and
+ /// its file.
+-const OWN_LANGUAGES: [(&str, &str); 5] = [
++const OWN_LANGUAGES: [(&str, &str); 6] = [
+     ("pt", include_str!("../../res/lang/pt.toml")),
+     ("fr", include_str!("../../res/lang/fr.toml")),
+     ("es", include_str!("../../res/lang/es.toml")),
+     ("de", include_str!("../../res/lang/de.toml")),
+     ("it", include_str!("../../res/lang/it.toml")),
++    ("zh", include_str!("../../res/lang/zh.toml")),
+ ];
+ 
+ fn read() -> Table {
+@@ -223,6 +233,11 @@ fn read() -> Table {
+     let own = own_language().map(|f| ("res/lang".to_string(), f));
+     for (rel, file) in own.into_iter().chain(mod_files()) {
+         if text_file(&rel).is_some() {
++            // 整块替换的文本（道具名/说明）：这里只登记汉字，让字形图集在
++            // 建显卡资源之前就知道要多大；真正写盘由 file_texts 做。
++            for entry in file.string.iter().filter(|e| !e.text.is_empty()) {
++                let _ = encode(&entry.text);
++            }
+             continue;
+         }
+         for entry in file.string.iter().filter(|e| !e.text.is_empty()) {
+@@ -277,16 +292,23 @@ pub fn file_texts() -> Vec<FileText> {
+ /// pictures of the game's words, fontsheets.rs), or itself.
+ pub fn translated(text: &str) -> String {
+     let original = encode(text);
+-    TABLE
++    let out = TABLE
+         .get_or_init(read)
+         .by_text
+         .get(&super::fnv1a(original.iter().copied()))
+         .filter(|t| *t.0 == original[..])
+-        .map_or_else(|| text.to_string(), |t| decode(&t.1[..t.1.len() - 1]))
++        .map_or_else(|| text.to_string(), |t| decode(&t.1[..t.1.len() - 1]));
++    // 汉字译文由 textdraw.c 的 PC_PORT 分支现画（cjkfont.rs），fontsheets 只会
++    // 往游戏字体页里塞字形——那条路已经废弃，这里原样返回英文，免得画出乱码。
++    if out.chars().any(|c| (c as u32) > 0xFF) {
++        return text.to_string();
++    }
++    out
+ }
+ 
+ /// Reads the mods' translations, before the game draws any text.
+ pub fn load() {
++    // 菜单汉字（cjkglyphs.rs）的字形记录改在绘制前写（translated），此处只读表。
+     let table = TABLE.get_or_init(read);
+     if !table.is_empty() {
+         eprintln!(
+@@ -376,7 +398,26 @@ pub extern "C" fn pc_text_for_face(text: *const u8, small: i32) -> *const u8 {
+     }
+     // SAFETY: the `len` bytes just read.
+     let bytes = unsafe { std::slice::from_raw_parts(text, len) };
+-    if bytes.iter().all(|&b| b <= SMALL_LAST) {
++    // 汉字双字节对原样保留：它们不是字形索引，而是交给 textdraw.c 的
++    // PC_PORT 分支现画的（小字面也支持，见 cjkfont::face_box）。
++    let cjk_pair = |i: usize| {
++        super::cjkfont::is_lead(bytes[i])
++            && i + 1 < bytes.len()
++            && super::cjkfont::is_trail(bytes[i + 1])
++    };
++    let mut i = 0;
++    let mut needs_plain = false;
++    while i < bytes.len() {
++        if cjk_pair(i) {
++            i += 2;
++        } else {
++            if bytes[i] > SMALL_LAST {
++                needs_plain = true;
++            }
++            i += 1;
++        }
++    }
++    if !needs_plain {
+         return text;
+     }
+     // Made once for each text, kept for as long as the game runs.
+@@ -384,7 +425,24 @@ pub extern "C" fn pc_text_for_face(text: *const u8, small: i32) -> *const u8 {
+     type Made = std::sync::Mutex<HashMap<Vec<u8>, Box<[u8]>>>;
+     static PLAIN: OnceLock<Made> = OnceLock::new();
+     let mut made = PLAIN.get_or_init(Default::default).lock().unwrap();
+-    made.entry(bytes.to_vec()).or_insert_with(|| bytes.iter().map(|&b| plain(b)).chain([0]).collect()).as_ptr()
++    made.entry(bytes.to_vec())
++        .or_insert_with(|| {
++            let mut out = Vec::with_capacity(bytes.len() + 1);
++            let mut j = 0;
++            while j < bytes.len() {
++                if cjk_pair(j) {
++                    out.push(bytes[j]);
++                    out.push(bytes[j + 1]);
++                    j += 2;
++                } else {
++                    out.push(plain(bytes[j]));
++                    j += 1;
++                }
++            }
++            out.push(0);
++            out.into_boxed_slice()
++        })
++        .as_ptr()
+ }
+ 
+ /// Bytes a string of the game's may hold besides ASCII: the accented
+diff --git a/crates/pe2-host/src/mods/translate.rs b/crates/pe2-host/src/mods/translate.rs
+index 76f913f..eee836f 100644
+--- a/crates/pe2-host/src/mods/translate.rs
++++ b/crates/pe2-host/src/mods/translate.rs
+@@ -365,10 +365,36 @@ fn pack(sizes: &[(usize, usize)], top: usize) -> Option<(Vec<(usize, usize)>, us
+     (top + rows <= CELL_END && sizes.iter().all(|s| s.0 <= CELL_END)).then_some((placed, rows))
+ }
+ 
++/// 一个 CAP 的译文：先按全部行建；字形页放不下就少译末尾几行再试——
++/// 宁可少译几句，也不要整段退回英文（`build_with` 做实际的构建）。
++fn build(
++    cap: &Cap,
++    lines: &HashMap<usize, String>,
++    source: &Source,
++    names: Option<&dyn Fn(usize) -> Option<&'static str>>,
++) -> Option<Translated> {
++    let order: Vec<usize> =
++        cap.lines().iter().map(|l| l.record).filter(|r| lines.contains_key(r)).collect();
++    let mut keep = order.len();
++    loop {
++        let subset: HashMap<usize, String> =
++            order[..keep].iter().map(|&r| (r, lines[&r].clone())).collect();
++        if let Some(t) = build_with(cap, &subset, source, names) {
++            return Some(t);
++        }
++        if keep <= 1 {
++            eprintln!("pe2: mods: a dialogue file needs more glyphs than its page holds; left English");
++            return None;
++        }
++        // 少译一成再试（至少减 1 行）。
++        keep = (keep * 9 / 10).min(keep - 1);
++    }
++}
++
+ /// The file `cap` with `lines` (by record) in place of its lines' text,
+ /// their glyphs from `source`, and its speakers' name labels redrawn
+ /// (labels.rs) where `names` tells whose they are.
+-fn build(
++fn build_with(
+     cap: &Cap,
+     lines: &HashMap<usize, String>,
+     source: &Source,
+@@ -463,7 +489,6 @@ fn build(
+         (start >= kept_bottom).then(|| pack(&sizes, start).map(|p| (p, start)))?
+     };
+     let Some(((placed, rows), top)) = pack(&sizes, top).map(|p| (p, top)).or_else(over) else {
+-        eprintln!("pe2: mods: a dialogue file needs more glyphs than its page holds");
+         return None;
+     };
+     let mut block = vec![0u16; 64 * rows];
+@@ -605,6 +630,9 @@ pub extern "C" fn pc_cap_translate(file: *mut u8) -> *mut u8 {
+     let Some(cap) = Cap::new(bytes) else { return file };
+     let hash = cap.hash();
+     let translation = translations().get(&hash);
++    if translation.is_none() && crate::runtime::trace("text") {
++        eprintln!("[text] {hash:016x}: no translation");
++    }
+     let trace = |why: &str| {
+         if crate::runtime::trace("text") {
+             eprintln!("[text] {hash:016x}: {why}");
+diff --git a/crates/pe2-host/src/paths.rs b/crates/pe2-host/src/paths.rs
+index e73171a..fe92cd4 100644
+--- a/crates/pe2-host/src/paths.rs
++++ b/crates/pe2-host/src/paths.rs
+@@ -44,6 +44,12 @@ pub fn user_dir() -> &'static Path {
+     })
+ }
+ 
++/// 是否便携布局：数据文件夹就是 exe 所在目录（`portable.txt` 在旁边，且没有
++/// `PE2_HOME` 之类把它指到别处）。界面据此显示相对路径而不吓人。
++pub fn is_portable() -> bool {
++    exe_dir().is_some_and(|d| user_dir() == d)
++}
++
+ /// The executable's folder.
+ fn exe_dir() -> Option<PathBuf> {
+     std::env::current_exe().ok()?.parent().map(Path::to_path_buf)
+diff --git a/crates/pe2-host/src/runtime/gpu/hw.rs b/crates/pe2-host/src/runtime/gpu/hw.rs
+index 4030505..a472a33 100644
+--- a/crates/pe2-host/src/runtime/gpu/hw.rs
++++ b/crates/pe2-host/src/runtime/gpu/hw.rs
+@@ -759,6 +759,8 @@ pub struct Hw {
+     /// the card.
+     tracker: super::textures::Tracker,
+     atlas: super::atlas::Atlas,
++    /// 汉字虚拟页在 `atlas` 里的位置（键：面、页号、版本），图集清空时一并清。
++    cjk_pages: std::collections::HashMap<(u8, u16, u32), u32>,
+ }
+ 
+ impl Hw {
+@@ -927,6 +929,7 @@ impl Hw {
+             down,
+             tracker: Default::default(),
+             atlas,
++            cjk_pages: std::collections::HashMap::new(),
+         }
+     }
+ 
+@@ -1291,6 +1294,7 @@ impl Hw {
+                 // then the atlas starts over.
+                 self.flush(vram);
+                 self.atlas.clear();
++                self.cjk_pages.clear();
+                 self.atlas.add_indexed(key, replacement)
+             }
+         }
+@@ -1569,6 +1573,85 @@ impl Hw {
+         });
+     }
+ 
++    /// 画一个汉字字形：从 `cjkfont` 的虚拟 4bpp 页取 `(face, cjk_id)` 所在的
++    /// 16x16 格，作为「替代纹理」交给现有 WGSL 采样器——用的还是游戏原生的
++    /// 三张菜单 CLUT（0x7FFD / 0x7FFE / 0x7FFF），PSX 的 VRAM 一个 texel 不占。
++    #[allow(clippy::too_many_arguments)]
++    pub fn cjk_glyph(
++        &mut self,
++        vram: &mut Vram,
++        st: &DrawState,
++        sh: &Shading,
++        x: i32,
++        y: i32,
++        w: i32,
++        h: i32,
++        color: (i32, i32, i32),
++        face: u8,
++        cjk_id: u16,
++    ) {
++        if w <= 0 || h <= 0 {
++            return;
++        }
++        let Some(g) = crate::mods::cjkfont::resolve_glyph(face, cjk_id, self.scale) else {
++            return;
++        };
++        let cache_key = (face, g.page_idx, g.version);
++        let entry = if let Some(&e) = self.cjk_pages.get(&cache_key) {
++            e
++        } else {
++            let tex_key = (g.indexed.sheet, INDEXED_KEY);
++            let added = match self.atlas.add_indexed(tex_key, &g.indexed) {
++                Some(i) => i,
++                None => {
++                    self.flush(vram);
++                    self.atlas.clear();
++                    self.cjk_pages.clear();
++                    match self.atlas.add_indexed(tex_key, &g.indexed) {
++                        Some(i) => i,
++                        None => return,
++                    }
++                }
++            };
++            self.cjk_pages.insert(cache_key, added);
++            added
++        };
++
++        // 干净的 4bpp 虚拟绘制状态：采样器读 atlas_indices 的
++        // (g.u..g.u+cell_w, g.v..g.v+cell_h)，CLUT 仍是 `sh` 里的原生那三张。
++        let mut cst = *st;
++        cst.tex_x = 0;
++        cst.tex_y = 0;
++        cst.tex_depth = 0; // 4bpp -> per=4, width=256
++        cst.tex_disable = false;
++        cst.win_mask_x = 0;
++        cst.win_mask_y = 0;
++        cst.win_off_x = 0;
++        cst.win_off_y = 0;
++        cst.rect_flip_x = false;
++        cst.rect_flip_y = false;
++
++        let page = [entry, 0, 0, 0, 0, 0, 0, 0];
++        let repl = self.atlas.page(page).unwrap_or(0);
++        if repl == 0 {
++            return;
++        }
++
++        let s = self.scale as f32;
++        let (u0, u1) = (g.u as f32, (g.u + g.cell_w) as f32);
++        let (v0, v1) = (g.v as f32, (g.v + g.cell_h) as f32);
++        let (x0, y0, x1, y1) = (x as f32 * s, y as f32 * s, (x + w) as f32 * s, (y + h) as f32 * s);
++        let c = rgb(color.0, color.1, color.2);
++        let uv = (g.u, g.v, g.u + g.cell_w - 1, g.v + g.cell_h - 1);
++
++        self.shaded(vram, &cst, sh, Some(uv), &[], |t| {
++            Self::quad(x0, y0, x1, y1, [u0, v0], [u1, v1], GpuVertex { color: c, repl, ..t })
++                .iter()
++                .map(|q| GpuVertex { pos: [q.pos[0] - 0.5, q.pos[1] - 0.5], ..*q })
++                .collect()
++        });
++    }
++
+     /// A line: the console's pixels, each a `scale` x `scale` block.
+     pub fn line(&mut self, vram: &mut Vram, st: &DrawState, sh: &Shading, a: NativeVertex, b: NativeVertex) {
+         let (dx, dy) = (b.x - a.x, b.y - a.y);
+diff --git a/crates/pe2-host/src/runtime/gpu/mod.rs b/crates/pe2-host/src/runtime/gpu/mod.rs
+index 1aff2ca..a27528d 100644
+--- a/crates/pe2-host/src/runtime/gpu/mod.rs
++++ b/crates/pe2-host/src/runtime/gpu/mod.rs
+@@ -370,7 +370,8 @@ impl Gpu {
+         let op = w0 >> 24;
+         let st = &mut self.state;
+         match op {
+-            0x00 | 0x01 | 0x03..=0x1E => 1,
++            0x00 | 0x01 | 0x03..=0x17 | 0x1C..=0x1E => 1,
++            0x18..=0x1B => self.cjk_rect(words),
+             0x02 => {
+                 if words.len() < 3 {
+                     return words.len();
+@@ -682,6 +683,37 @@ impl Gpu {
+         len
+     }
+ 
++    /// 汉字字形（textdraw.c 的 PC_PORT 分支）：与 SPRT 同为 4 个负载字的自定义
++    /// 包，`words` 已去掉 PSX 的 tag，故布局是
++    /// `[颜色|op, (x,y), (clut,face,cjk_id), (w,h)]`。
++    fn cjk_rect(&mut self, words: &[u32]) -> usize {
++        if words.len() < 4 {
++            return words.len();
++        }
++        let op = words[0] >> 24;
++        let st = self.state;
++        let (x, y) = xy(words[1]);
++        let w2 = words[2];
++        let cjk_id = (w2 & 0x3FFF) as u16;
++        let face = ((w2 >> 14) & 3) as u8;
++        let sh = Shading {
++            textured: true,
++            raw_texture: (op & 0x01) != 0,
++            gouraud: false,
++            semi_transparent: (op & 0x02) != 0,
++            clut_x: (((w2 >> 16) & 0x3F) * 16) as i32,
++            clut_y: ((w2 >> 22) & 0x1FF) as i32,
++            uv_limits: None,
++        };
++        let w = (words[3] & 0x3FF) as i32;
++        let h = ((words[3] >> 16) & 0x1FF) as i32;
++        let (rx, ry) = (x + st.offset_x, y + st.offset_y);
++        let area = clip_area(&st, rx, ry, rx + w - 1, ry + h - 1);
++        self.hw.cjk_glyph(&mut self.vram, &st, &sh, rx, ry, w, h, color(words[0]), face, cjk_id);
++        self.hw.drew(area.0, area.1, area.2, area.3);
++        4
++    }
++
+     /// PE2_GPUDUMP: one line per command with the state it draws with, and
+     /// the 16 first CLUT entries of textured primitives.
+     fn dump_command(&mut self, words: &[u32]) {

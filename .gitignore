@@ -1,0 +1,50 @@
+# 游戏镜像与本体
+*.bin
+*.img
+*.iso
+*.chd
+*.pbp
+*.mdf
+*.mds
+*.cue
+discs/
+PE2_US/
+PE2img/
+
+# 构建产物、二进制与缓存
+target/
+build/
+dist/
+*.exe
+*.dll
+*.lib
+*.obj
+*.pdb
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 字体与媒体资源
+*.ttf
+*.otf
+*.ttc
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.mp4
+*.wav
+*.ogg
+*.flac
+*.zip
+
+# 存档、日志与私有配置
+memcards/
+*.mcd
+*.sav
+*.log
+.env
+env.ps1
+*api*.txt
+backup/
+dumps/

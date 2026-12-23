@@ -1,0 +1,6 @@
+name = "简体中文汉化包 (Simplified Chinese)"
+author = "社区汉化 / 本地适配"
+version = "1.0"
+description = "《寄生前夜 2》PE2PC 简体中文对话、高清中文字体与本地化资源包"
+priority = 100
+enabled = true
