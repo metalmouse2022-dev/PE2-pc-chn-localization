@@ -14,7 +14,7 @@
 |---|---|
 | `patches/pe2-pc-port-zh-hans.patch` | 相对 `Snaity-CORE/pe2-pc-port` `17bc0f3`（v0.9.3）的完整宿主层改动补丁（启动器中文与字体回退、便携相对路径、说话人名复用对白字体、双字节菜单汉字管线、GPU 虚拟字形页绘制） |
 | `patches/decomp-textdraw-cjk.patch` | 相对 `decomp` 子模块 `0d01e7c` 的 `src/main/textdraw.c` 补丁（`PC_PORT` 分支自定义 GP0 操作码 `0x18..0x1B` 发射汉字字形包，不动 PSX 字体页与字形表） |
-| `src-overlay/` | 新增的独立源文件（可直接覆盖到上游仓库对应位置）：<br>• `crates/pe2-host/src/mods/cjkfont.rs`：宿主侧虚拟索引 CJK 字形图集（Shift-JIS 透传窗口，8,836 字槽）<br>• `crates/pe2-host/res/lang/launcher/zh.toml`：启动器简体中文词条（109 键）<br>• `crates/pe2-host/res/lang/zh.toml`：PE2PC 暂停菜单 / Options / Cheats 简体中文词条（56 条） |
+| `src-overlay/` | 新增的独立源文件（可直接覆盖到上游仓库对应位置）：<br>• `crates/pe2-host/src/mods/cjkfont.rs`：宿主侧虚拟索引 CJK 字形图集（Shift-JIS 透传窗口，8,836 字槽）<br>• `crates/pe2-host/res/lang/launcher/zh.toml`：启动器简体中文词条（113 键，已对齐上游 `v0.11.0`）<br>• `crates/pe2-host/res/lang/zh.toml`：PE2PC 暂停菜单 / Options / Cheats / P.Energy 简体中文词条（62 条，已对齐上游 `v0.11.0`） |
 | `tools/zh_toolkit/` | PBP 解包、光盘版本体检、Mod TOML 校验（`pbp_inspect_and_extract.py`、`pe2_disc_doctor.py`、`pe2_mod_validator.py`） |
 | `tools/phase2_toolkit/` | 美版盘识别、`pe2cap2`/`pe2img` LZSS 字模提取与图集生成、美/日 CAP 对齐导入、便携目录组装（`pe2_us_setup.py`、`zh_glyph_extractor.py`、`zh_dialogue_importer.py`、`zh_pack_builder.py`） |
 | `tools/strings/` | 界面与道具文本批量机翻脚手架（`translate_ui.py`、`translate_items.py`，已改为读取环境变量 `GEMINI_API_KEYS` / `GEMINI_API_KEY`） |
@@ -22,7 +22,7 @@
 | `scripts/` | `env.example.ps1`（环境配置模板）与 `build_pe2.ps1`（无盘 snapshot 一键构建脚本） |
 | `templates/portable_pack_layout/` | 绿色便携目录模板（`portable.txt`、`pe2.toml`、`mods/zh-Hans/` 配置与说明模板） |
 | `glossary/` | 术语表骨架 `glossary.tsv`（当前仅 5 条占位示例，需译者自行补全定稿） |
-| `docs/` | 技术文档：<br>• [CJK_MENU_TECH.md](docs/CJK_MENU_TECH.md)（核心踩坑：菜单单字节/单页容量墙与实测数据）<br>• [TECHNICAL_GUIDE.md](docs/TECHNICAL_GUIDE.md)（架构分析与 Mod 汉化路线）<br>• [PHASE2_MIGRATION_GUIDE.md](docs/PHASE2_MIGRATION_GUIDE.md)（CAP 字模提取与对齐移植流程）<br>• [UPSTREAM_PR_PLAN.md](docs/UPSTREAM_PR_PLAN.md)（可回馈上游仓库的 PR 评估与 v0.10.0 差异）<br>• [ANDROID_FEASIBILITY.md](docs/ANDROID_FEASIBILITY.md)（Android 移植可行性评估：PE2PC 原生 vs Winlator 封装） |
+| `docs/` | 技术文档：<br>• [CJK_MENU_TECH.md](docs/CJK_MENU_TECH.md)（核心踩坑：菜单单字节/单页容量墙与实测数据）<br>• [TECHNICAL_GUIDE.md](docs/TECHNICAL_GUIDE.md)（架构分析与 Mod 汉化路线）<br>• [PHASE2_MIGRATION_GUIDE.md](docs/PHASE2_MIGRATION_GUIDE.md)（CAP 字模提取与对齐移植流程）<br>• [UPSTREAM_PR_PLAN.md](docs/UPSTREAM_PR_PLAN.md)（向上游提交 PR #50/#51/#52/#57 的进展与后续 CJK 菜单方案计划）<br>• [ANDROID_FEASIBILITY.md](docs/ANDROID_FEASIBILITY.md)（Android 移植可行性评估：PE2PC 原生 vs Winlator 封装） |
 
 ---
 
@@ -92,7 +92,7 @@
 - **未在本发布仓库内重新执行编译**：发布目录仅包含脱敏后的补丁、源文件与工具，需在自行克隆上游并准备字体后按上述步骤编译验证。
 - **已知问题**：
   - 10 个 CAP 原版缺少字形图（上游已知缺陷），保持英文。
-  - `launcher/zh.toml` 与 `res/lang/zh.toml` 基于上游 `v0.9.3`，相较上游 `v0.10.0` 分别缺少 4 个和 5 个新增词条，详见 [docs/UPSTREAM_PR_PLAN.md](docs/UPSTREAM_PR_PLAN.md)。
+  - `src-overlay/` 下的 `launcher/zh.toml`（113 键）与 `res/lang/zh.toml`（62 条）已同步至上游 **`v0.11.0`**；`patches/pe2-pc-port-zh-hans.patch` 仍锚定于 `v0.9.3`（`17bc0f3`），其中启动器中文、说话人字体与便携相对路径三部分已通过 PR #50 / #51 / #52 合入上游 `v0.11.0`，详见 [docs/UPSTREAM_PR_PLAN.md](docs/UPSTREAM_PR_PLAN.md)。
   - `patches/pe2-pc-port-zh-hans.patch` 的 `launcher.rs` 中包含个人署名显示块，若向上游提交 PR 需移除该块并替换硬编码字体为可选/OFL 字体。
   - 菜单汉字在 `12×12` 下与原生数字视觉字号略有差异；`glossary/glossary.tsv` 当前仅为 5 条示例占位。
 

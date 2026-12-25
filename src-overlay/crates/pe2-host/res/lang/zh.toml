@@ -146,6 +146,10 @@ original = 'Integer scaling'
 text = "整数倍缩放"
 
 [[string]]
+original = 'Widescreen 16:9'
+text = "宽屏 16:9"
+
+[[string]]
 original = 'Full screen'
 text = "全屏"
 
@@ -228,4 +232,25 @@ text = "一击必杀"
 [[string]]
 original = 'Infinite MP'
 text = "无限 MP"
+
+# 寄生能量面板的 "Lv." 与属性名（格子较窄，Lv. 保留英文缩写、属性用单字）
+[[string]]
+original = 'Lv.'
+text = "Lv."
+
+[[string]]
+original = 'FIRE'
+text = "火"
+
+[[string]]
+original = 'WIND'
+text = "风"
+
+[[string]]
+original = 'WATER'
+text = "水"
+
+[[string]]
+original = 'EARTH'
+text = "土"
 
