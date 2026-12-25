@@ -3,6 +3,11 @@
 [简体中文](README.md) | **English**
 
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
+[![Base: pe2-pc-port v0.9.3](https://img.shields.io/badge/Base-pe2--pc--port%20v0.9.3-14B8A6.svg)](https://github.com/Snaity-CORE/pe2-pc-port)
+[![Language: zh-Hans](https://img.shields.io/badge/Language-zh--Hans-2563EB.svg)](#)
+[![Game Assets: None](https://img.shields.io/badge/Game%20Assets-Zero%20Included-0F766E.svg)](#)
+
+![PE2-pc-chn-localization architecture and technical overview](docs/architecture-overview.en.svg)
 
 Built on the open-source native PC port [`Snaity-CORE/pe2-pc-port`](https://github.com/Snaity-CORE/pe2-pc-port) (baseline `17bc0f3` / v0.9.3; decomp submodule `0d01e7c`), this repository documents the patches, tooling, and technical writeups for bringing *Parasite Eve II* to PC with a **US disc base + Simplified Chinese launcher, dialogue, menus, items, and portable package**.
 

@@ -3,6 +3,11 @@
 **简体中文** | [English](README.en.md)
 
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
+[![Base: pe2-pc-port v0.9.3](https://img.shields.io/badge/Base-pe2--pc--port%20v0.9.3-14B8A6.svg)](https://github.com/Snaity-CORE/pe2-pc-port)
+[![Language: zh-Hans](https://img.shields.io/badge/Language-zh--Hans-2563EB.svg)](#)
+[![Game Assets: None](https://img.shields.io/badge/Game%20Assets-Zero%20Included-0F766E.svg)](#)
+
+![PE2-pc-chn-localization 架构与技术总览](docs/architecture-overview.svg)
 
 本项目基于开源原生 PC 移植 [`Snaity-CORE/pe2-pc-port`](https://github.com/Snaity-CORE/pe2-pc-port)（基线 `17bc0f3` / v0.9.3；反编译子模块 `decomp` 基线 `0d01e7c`），记录将《寄生前夜 2》（Parasite Eve II）制作成 **美版底盘 + 简体中文启动器/对话/菜单/道具 + 便携绿色包** 的全部代码补丁、工具脚本与技术文档。
 
