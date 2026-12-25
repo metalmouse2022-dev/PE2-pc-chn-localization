@@ -1,5 +1,7 @@
 # 向上游 `Snaity-CORE/pe2-pc-port` 提交 PR 的进展与计划
 
+**简体中文** | [English](UPSTREAM_PR_PLAN.en.md)
+
 > 最后更新：2026-12-25。上游最新 Release：**`v0.11.0`**（`e746685`）。  
 > 原工程补丁基线：`v0.9.3`（`17bc0f3`），`decomp` 基线：`0d01e7c`。
 

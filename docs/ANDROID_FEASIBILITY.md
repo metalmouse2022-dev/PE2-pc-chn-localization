@@ -1,5 +1,7 @@
 # PE2 Android 移植可行性评估（2026-12-19）
 
+**简体中文** | [English](ANDROID_FEASIBILITY.en.md)
+
 ## 结论
 
 1. **GitHub 上没有可直接用的"PE2PC 安卓版"**：`Snaity-CORE/pe2-pc-port`（122★，v0.10.0）仅 Windows，7 个 fork（Fractal-Echo / Xarishark / benjaminbroughton / JasonHababou / Stayhye / ACR-GD(mac) / javiersotobopp）分支名里无任何 android/arm64；仓库文件树无 android 相关路径。

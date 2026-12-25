@@ -1,5 +1,7 @@
 # 寄生前夜 2（PE2 PC）美版基座 + 日版汉化文本移植技术文档（Phase 2）
 
+**简体中文** | [English](PHASE2_MIGRATION_GUIDE.en.md)
+
 本文档基于 `Snaity-CORE/pe2-pc-port`（v0.9.3，`zh-hans` 分支）源码与 `<PE2_ROOT>\STATUS.md` 现状编写，给出从**美版盘接入**到**日版汉化简体中文对话全量移植并打包便携绿色版**的完整技术方案。
 
 ---

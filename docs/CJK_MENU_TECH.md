@@ -1,5 +1,7 @@
 # PE2 汉化：菜单/道具 CJK 双字节改造 · 技术求助包
 
+**简体中文** | [English](CJK_MENU_TECH.en.md)
+
 > 项目：把《寄生前夜 2》(Parasite Eve II) 做成 PC 简体中文版，平台为开源移植
 > [`Snaity-CORE/pe2-pc-port`](https://github.com/Snaity-CORE/pe2-pc-port)（PE2PC，Rust + 反编译 C）。
 > 现状：**剧情对白已全中文**（字形页 OCR 还原，6158 行/124 CAP），**启动器已中文化**。

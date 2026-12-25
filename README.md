@@ -1,5 +1,7 @@
 # 《寄生前夜 2》PC 简体中文版 · 代码补丁、工具与技术资料
 
+**简体中文** | [English](README.en.md)
+
 本项目基于开源原生 PC 移植 [`Snaity-CORE/pe2-pc-port`](https://github.com/Snaity-CORE/pe2-pc-port)（基线 `17bc0f3` / v0.9.3；反编译子模块 `decomp` 基线 `0d01e7c`），记录将《寄生前夜 2》（Parasite Eve II）制作成 **美版底盘 + 简体中文启动器/对话/菜单/道具 + 便携绿色包** 的全部代码补丁、工具脚本与技术文档。
 
 > [!IMPORTANT]

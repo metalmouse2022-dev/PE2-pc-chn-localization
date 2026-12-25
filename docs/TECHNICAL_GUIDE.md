@@ -1,5 +1,7 @@
 # 《寄生前夜 2》（PE2PC）PC 中文绿色版技术参考指南
 
+**简体中文** | [English](TECHNICAL_GUIDE.en.md)
+
 本文档基于对 [`Snaity-CORE/pe2-pc-port`](https://github.com/Snaity-CORE/pe2-pc-port) 源码的实测整理，涵盖构建环境、美版底盘约束、游戏内对话与菜单的 CJK 技术分层、Rust/egui 启动器汉化及绿色便携打包规范。
 
 ## 1. 项目架构与免原盘编译
