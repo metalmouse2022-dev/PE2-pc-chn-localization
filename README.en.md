@@ -2,6 +2,8 @@
 
 [简体中文](README.md) | **English**
 
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
+
 Built on the open-source native PC port [`Snaity-CORE/pe2-pc-port`](https://github.com/Snaity-CORE/pe2-pc-port) (baseline `17bc0f3` / v0.9.3; decomp submodule `0d01e7c`), this repository documents the patches, tooling, and technical writeups for bringing *Parasite Eve II* to PC with a **US disc base + Simplified Chinese launcher, dialogue, menus, items, and portable package**.
 
 > [!IMPORTANT]
@@ -103,5 +105,5 @@ Built on the open-source native PC port [`Snaity-CORE/pe2-pc-port`](https://gith
 ## License and Disclaimer
 
 - Original code in upstream [`Snaity-CORE/pe2-pc-port`](https://github.com/Snaity-CORE/pe2-pc-port) and [`GabeRealB/parasite-eve-2-decomp`](https://github.com/GabeRealB/parasite-eve-2-decomp) is dedicated under **CC0 1.0**.
-- Patches and overlays derived from upstream follow upstream terms. Original tooling and documentation have no extra license declared; verify licenses before redistributing any third-party game data or fonts.
+- Patches and overlays derived from upstream follow upstream terms. Original tooling and documentation in this repository are licensed under [MITNC-1.1 (MIT + No Capture License)](LICENSE) (from [the-shop/mitnc](https://github.com/the-shop/mitnc)). Third-party content (such as game-related data or fonts) remains under its respective license and is not relicensed by this repository.
 - *Parasite Eve II* is copyright Square Enix. This repository is strictly for technical research and localization documentation—free to share, non-commercial use only.

@@ -2,6 +2,8 @@
 
 **简体中文** | [English](README.en.md)
 
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
+
 本项目基于开源原生 PC 移植 [`Snaity-CORE/pe2-pc-port`](https://github.com/Snaity-CORE/pe2-pc-port)（基线 `17bc0f3` / v0.9.3；反编译子模块 `decomp` 基线 `0d01e7c`），记录将《寄生前夜 2》（Parasite Eve II）制作成 **美版底盘 + 简体中文启动器/对话/菜单/道具 + 便携绿色包** 的全部代码补丁、工具脚本与技术文档。
 
 > [!IMPORTANT]
@@ -103,5 +105,5 @@
 ## 许可与声明
 
 - 上游 [`Snaity-CORE/pe2-pc-port`](https://github.com/Snaity-CORE/pe2-pc-port) 与 [`GabeRealB/parasite-eve-2-decomp`](https://github.com/GabeRealB/parasite-eve-2-decomp) 的原创代码采用 **CC0 1.0**。
-- 本仓库中衍生自上游的补丁与覆盖文件沿用上游声明；独立编写的整理工具与文档暂未额外指定开源许可证，使用/再分发第三方内容（如游戏相关数据或字体）请自行核验其许可。
+- 本仓库中衍生自上游的补丁与覆盖文件沿用上游声明；独立编写的原创工具与技术文档采用 [MITNC-1.1（MIT + No Capture License）](LICENSE)（源自 [the-shop/mitnc](https://github.com/the-shop/mitnc)）。第三方内容（如游戏相关数据或字体）各自沿用其原有许可，不受本仓库 `LICENSE` 重新授权。
 - *Parasite Eve II* 版权归 Square Enix 所有。本仓库仅作技术研究与本地化工程记录，免费分享、请勿商用。
